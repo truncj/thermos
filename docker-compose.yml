@@ -1,20 +1,21 @@
-version: '3'
+# `version` keeps older docker-compose v1 working; Compose v2 just ignores it.
+version: '3.7'
 services:
   thermos:
     container_name: thermos
-    image: ghcr.io/truncj/thermos:latest
+    # CI deploys a specific build by setting THERMOS_TAG to the commit SHA.
+    image: ghcr.io/truncj/thermos:${THERMOS_TAG:-latest}
     restart: always
     privileged: true
+    depends_on:
+      - redis
     volumes:
       - ./config:/app/config
-    environment:
-      - PYTHONUNBUFFERED=1
-      - DEBUG=1
     network_mode: host
   redis:
     container_name: redis
+    image: redis:7.4.9-alpine
     command: [ "redis-server", "--appendonly", "yes" ]
-    image: "redis:6.0.12-alpine"
     restart: always
     volumes:
       - ./redis-data:/data
@@ -28,16 +29,13 @@ services:
     network_mode: host
   prometheus:
     container_name: prometheus
-    image: prom/prometheus-linux-armv7
+    image: prom/prometheus
     restart: always
     volumes:
       - ./prometheus-config/prometheus.yml:/etc/prometheus/prometheus.yml
       - ./prometheus:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus' 
-      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
-      - '--web.console.templates=/usr/share/prometheus/consoles'
+      - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=30d'
     network_mode: host
-
