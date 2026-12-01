@@ -61,6 +61,7 @@ class Thermostat(Accessory):
         self._save(target_temp=self.target_temp.value, target_state=target_state)
 
         self.prev_status = ''
+        self.started_at = time.monotonic()
 
     def _save(self, **changes):
         state = json.loads(self.r.get(self.display_name) or '{}')
@@ -86,7 +87,8 @@ class Thermostat(Accessory):
     async def run(self):
         """Non-blocking: sensor I/O happens on the SensorBus thread."""
         reading = self.bus.last_good(self.display_name)
-        age = time.monotonic() - reading.at if reading else float('inf')
+        # Time since the last good reading, or since startup if there hasn't been one.
+        age = time.monotonic() - (reading.at if reading else self.started_at)
         if reading:
             if self.current_temp.value != reading.value_c:
                 self.current_temp.set_value(reading.value_c)

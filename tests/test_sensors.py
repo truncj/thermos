@@ -112,6 +112,19 @@ def test_85c_after_power_up_is_ignored_without_cycling(rig):
     assert bus.last_good('Living').value_c == 21.0
 
 
+def test_sensor_alternating_settling_and_failing_still_backs_off(rig):
+    # A broken sensor that reports 85C after each power-up, then fails again,
+    # must not reset the backoff and get the bus cycled every few seconds.
+    bus, gpio, clock, values, _ = rig
+    values.update(b=21.0)
+    for _ in range(200):  # 10 minutes of 3s polls
+        recently_powered = clock.t - bus._powered_at < SETTLE_AFTER_POWER_ON_S
+        values['a'] = 85.0 if recently_powered else -127.0
+        bus.poll_once()
+        clock.t += 3
+    assert gpio.power_cycles() <= 5
+
+
 def test_85c_long_after_power_up_is_a_failure(rig):
     bus, gpio, _, values, _ = rig
     values.update(a=85.0, b=21.0)

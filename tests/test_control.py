@@ -41,5 +41,13 @@ def test_failsafe_when_no_good_reading(current, age):
                        reading_age_s=age, failsafe_heat=False)[0] is False
 
 
+@pytest.mark.parametrize('relay_on', [False, True])
+def test_no_reading_yet_holds_relay_until_grace_period_ends(relay_on):
+    # Just started, no reading yet: don't flip anything (no instant failsafe at boot).
+    assert decide(relay_on=relay_on, current_c=None, reading_age_s=5) is relay_on
+    # Dead since boot for longer than the grace period: failsafe applies.
+    assert decide(relay_on=False, current_c=None, reading_age_s=STALE_AFTER_S + 1) is True
+
+
 def test_failsafe_never_overrides_heat_off_mode():
     assert decide(heat_requested=False, current_c=None, reading_age_s=float('inf')) is False

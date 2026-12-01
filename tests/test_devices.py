@@ -95,6 +95,21 @@ def test_relay_and_homekit_state_follow_readings(env):
     assert acc.current_state.value == 0
 
 
+def test_no_heat_flip_at_startup_before_first_reading(env):
+    _, _, _, gpio = env
+    acc = make(env, 'LivingRoom')  # Heat mode, no reading yet
+    tick(acc)
+    assert gpio.pins[23] == gpio.LOW
+
+
+def test_failsafe_heats_when_sensor_dead_since_boot(env):
+    _, _, _, gpio = env
+    acc = make(env, 'LivingRoom')
+    acc.started_at -= 3600
+    tick(acc)
+    assert gpio.pins[23] == gpio.HIGH
+
+
 def test_failsafe_heats_when_sensor_dead(env):
     _, bus, _, gpio = env
     acc = make(env, 'LivingRoom')

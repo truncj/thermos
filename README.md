@@ -41,5 +41,6 @@ Thermos is a HomeKit thermostat designed for multi-zone hydronic heating systems
 * New metrics: `sensor_reading_age_seconds` and `sensor_power_cycle_count`.
   `response_time` now measures actual elapsed time.
 
-**Upgrading:** Redis converts its data to a new format on first start. Back up
-`redis-data/` before upgrading if you might want to go back.
+**Upgrading:** Existing HomeKit pairings carry over. Redis data and
+`config/accessory.state` are converted to newer formats on first start, so back up
+`redis-data/` and `config/accessory.state` before upgrading if you might want to go back.

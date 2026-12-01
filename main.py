@@ -8,10 +8,10 @@ from prometheus_client import start_http_server
 from pyhap.accessory import Bridge
 from pyhap.accessory_driver import AccessoryDriver
 from RPi import GPIO
-from w1thermsensor import W1ThermSensor
+from w1thermsensor import ResetValueError, W1ThermSensor
 
 from devices import Thermostat
-from sensors import REMOTE_TIMEOUT_S, SensorBus
+from sensors import POWER_ON_RESET_C, REMOTE_TIMEOUT_S, SensorBus
 
 logging.basicConfig(level=logging.INFO, format="[%(module)s] %(asctime)s %(message)s", datefmt='%Y-%m-%d %H:%M:%S')
 
@@ -24,7 +24,12 @@ ZONES = ['LivingRoom', 'SunRoom', 'Bedrooms', 'MasterBedroom', 'Downstairs', 'Do
 
 
 def read_local(sensor_id):
-    return W1ThermSensor(sensor_id=sensor_id).get_temperature()
+    try:
+        return W1ThermSensor(sensor_id=sensor_id).get_temperature()
+    except ResetValueError:
+        # w1thermsensor raises instead of returning the 85C power-up value; hand the
+        # value to SensorBus so it can tell "settling after a power cycle" from a failure.
+        return POWER_ON_RESET_C
 
 
 def fetch_remote(url):

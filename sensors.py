@@ -98,6 +98,7 @@ class SensorBus:
 
     def poll_once(self) -> None:
         failed = []
+        settling = False
         for zone in list(self._zones.values()):
             start = time.perf_counter()
             result = self._read_zone(zone)
@@ -109,11 +110,14 @@ class SensorBus:
             elif result == 'failed':
                 failed.append(zone.name)
                 metrics.reset_error_counter.labels(room=zone.name).inc()
-            # 'settling': power-on value right after a cycle; ignore without counting a failure
+            else:
+                # Power-on value right after a cycle: not a failure, but not good either.
+                settling = True
 
         if failed:
             self._maybe_power_cycle(failed)
-        elif self._fail_streak:
+        elif self._fail_streak and not settling:
+            # Only a pass where every sensor read cleanly resets the backoff.
             log.info('all sensors reading normally again')
             self._fail_streak = 0
             self._next_cycle_at = 0.0

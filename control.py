@@ -32,9 +32,14 @@ def heat_wanted(*, heat_requested: bool, relay_on: bool, current_c: Optional[flo
     if not heat_requested:
         return False, 'HEAT OFF - NOT REQUESTED'
 
-    if current_c is None or not math.isfinite(reading_age_s) or reading_age_s > stale_after:
+    # reading_age_s is time since the last good reading, or since startup if there
+    # hasn't been one yet, so a sensor that's dead at boot also gets the grace period.
+    if not math.isfinite(reading_age_s) or reading_age_s > stale_after:
         action = 'HEAT ON' if failsafe_heat else 'HEAT OFF'
         return failsafe_heat, f'NO GOOD READING FOR OVER {stale_after:.0f}s - FAILSAFE {action}'
+
+    if current_c is None:
+        return relay_on, 'WAITING FOR FIRST READING'
 
     error = current_c - target_c
     if relay_on:
