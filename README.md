@@ -16,6 +16,17 @@ Thermos is a HomeKit thermostat designed for multi-zone hydronic heating systems
 
 ![thermos architecture](images/thermos_architecture.png)
 
+## Sensor Wiring
+
+![DS18B20 sensor wiring](images/sensor_wiring.svg)
+
+The DS18B20 temperature sensors share a single 1-Wire data line to the Pi (GPIO17 above).
+They run in parasite-power mode: each sensor's VDD is tied to GND, and the sensors draw
+power from the data line through a 4.7 kΩ pull-up resistor. The pull-up is fed from GPIO22
+rather than the Pi's 3.3V pin, so Thermos can switch the sensors off and on to reset them
+when they return bad readings. Each sensor has a unique ID, which is the `temp_id` that
+maps it to a zone in `config/config.json`.
+
 ## Release Notes
 
 ### December 2026
