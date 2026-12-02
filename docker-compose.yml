@@ -1,6 +1,4 @@
-# `version` keeps older docker-compose v1 working (the Pi has 1.21, which reads up to
-# 3.6; the x-logging block below needs 3.4+). Compose v2 just ignores it.
-version: '3.4'
+# Needs Docker Compose v2 (`docker compose`).
 
 # Rotate container logs so they can't fill the SD card.
 x-logging: &logging
@@ -25,9 +23,11 @@ services:
   redis:
     container_name: redis
     image: redis:7.4.9
-    # Docker 18.09's seccomp filter blocks the 64-bit time syscalls that current
-    # 32-bit ARM images use, so redis sees a 1970 clock and won't start. Drop this
-    # once Docker is 20.10+. (thermos doesn't need it: privileged already disables it.)
+    # The Pi's libseccomp (2.3.3, Raspbian buster) doesn't know the 64-bit time
+    # syscalls that current 32-bit ARM images use, so Docker's seccomp filter blocks
+    # them and redis sees a 1970 clock. Still needed with Docker 26; drop it once
+    # libseccomp is 2.4.4+ (e.g. after an OS upgrade). (thermos runs privileged,
+    # which already disables seccomp.)
     security_opt:
       - seccomp:unconfined
     command: [ "redis-server", "--appendonly", "yes" ]
