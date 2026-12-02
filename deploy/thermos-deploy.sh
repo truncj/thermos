@@ -43,7 +43,7 @@ healthy() {
   return 1
 }
 
-if ! docker pull -q "$IMAGE:latest" >/dev/null; then
+if ! docker pull "$IMAGE:latest" >/dev/null; then
   log "pull failed (offline?); current deployment left alone"
   exit 1
 fi

@@ -13,7 +13,7 @@ DEPLOY_DIR=${THERMOS_DEPLOY_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 IMAGE=${THERMOS_IMAGE:-ghcr.io/truncj/thermos}:${1:-latest}
 
 echo "== pulling $IMAGE"
-docker pull -q "$IMAGE"
+docker pull "$IMAGE" >/dev/null
 
 # Same access as the real container (privileged for the 1-Wire sysfs, host network
 # for Redis on localhost), but a throwaway container with its own entrypoint.
