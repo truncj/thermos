@@ -6,6 +6,17 @@ import devices
 import main
 
 
+def test_watchdog_flags_zones_whose_loop_stopped():
+    zone = lambda name, tick: mock.MagicMock(display_name=name, last_tick=tick)
+    started = 1000.0
+    zones = [zone('Ticking', 1290.0), zone('Stuck', 1100.0), zone('NeverRan', None)]
+
+    # Shortly after startup nothing is flagged, even zones that haven't run yet.
+    assert main.stalled_zones(zones[:1] + zones[2:], now=1060.0, started_at=started) == []
+    # Later: the stuck loop and the one that never started are both flagged.
+    assert main.stalled_zones(zones, now=1300.0, started_at=started) == ['Stuck', 'NeverRan']
+
+
 def test_read_local_maps_reset_value_error_to_85c(monkeypatch):
     from w1thermsensor import ResetValueError
     from sensors import POWER_ON_RESET_C

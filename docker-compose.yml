@@ -1,9 +1,17 @@
 # `version` keeps older docker-compose v1 working; Compose v2 just ignores it.
 version: '3.7'
+
+# Rotate container logs so they can't fill the SD card.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   thermos:
     container_name: thermos
-    # CI deploys a specific build by setting THERMOS_TAG to the commit SHA.
+    # deploy/thermos-deploy.sh sets THERMOS_TAG (latest, or previous on rollback).
     image: ghcr.io/truncj/thermos:${THERMOS_TAG:-latest}
     restart: always
     privileged: true
@@ -12,6 +20,7 @@ services:
     volumes:
       - ./config:/app/config
     network_mode: host
+    logging: *logging
   redis:
     container_name: redis
     image: redis:7.4.9-alpine
@@ -20,6 +29,7 @@ services:
     volumes:
       - ./redis-data:/data
     network_mode: host
+    logging: *logging
   grafana:
     container_name: grafana
     image: grafana/grafana
@@ -27,6 +37,7 @@ services:
     volumes:
       - ./grafana-storage:/var/lib/grafana
     network_mode: host
+    logging: *logging
   prometheus:
     container_name: prometheus
     image: prom/prometheus
@@ -39,3 +50,4 @@ services:
       - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=30d'
     network_mode: host
+    logging: *logging

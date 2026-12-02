@@ -83,8 +83,10 @@ def test_only_off_and_heat_modes(env):
 def test_relay_and_homekit_state_follow_readings(env):
     _, bus, _, gpio = env
     acc = make(env, 'LivingRoom')
+    assert acc.last_tick is None
     bus.readings['LivingRoom'] = Reading(20.0, time.monotonic(), 'x')
     tick(acc)
+    assert acc.last_tick is not None  # heartbeat for the watchdog
     assert gpio.pins[23] == gpio.HIGH
     assert acc.current_state.value == 1
     assert acc.current_temp.value == 20.0

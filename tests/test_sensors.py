@@ -50,6 +50,25 @@ def rig():
     return bus, gpio, clock, values, remote
 
 
+def test_no_power_cycle_while_sensors_come_up_at_boot():
+    # GPIO22 starts low at boot; the 1-Wire driver needs time to find the sensors.
+    gpio, clock = FakeGPIO(), Clock()
+
+    def read_local(sensor_id):
+        raise FileNotFoundError('not discovered yet')
+
+    bus = SensorBus(gpio, 22, read_local, lambda url: None, clock=clock, sleep=lambda s: None)
+    bus.register(Zone('Kids', 'a'))
+    for _ in range(int(SETTLE_AFTER_POWER_ON_S // 3)):
+        bus.poll_once()
+        clock.t += 3
+    assert gpio.power_cycles() == 0
+
+    clock.t += 3
+    bus.poll_once()  # still failing after the window: now it may cycle
+    assert gpio.power_cycles() == 1
+
+
 def test_good_readings_are_stored(rig):
     bus, gpio, clock, values, _ = rig
     values.update(a=20.0, b=21.0)
@@ -87,11 +106,13 @@ def test_persistent_failure_backs_off_then_resets(rig):
             cycle_times.append(clock.t)
         clock.t += 3
     gaps = [b - a for a, b in zip(cycle_times, cycle_times[1:])]
-    assert gaps[0] == pytest.approx(BACKOFF_S[0], abs=3)
+    # Never sooner than the settle window, never later than the max backoff.
+    assert min(gaps) >= SETTLE_AFTER_POWER_ON_S
     assert max(gaps) <= BACKOFF_S[-1] + 3
     assert len(cycle_times) < 10  # not every 3 seconds
 
     values['a'] = 20.0
+    clock.t += SETTLE_AFTER_POWER_ON_S
     bus.poll_once()  # clean pass resets backoff
     values['a'] = -127.0
     clock.t += 3

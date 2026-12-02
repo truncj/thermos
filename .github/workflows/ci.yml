@@ -55,7 +55,9 @@ jobs:
           args=(--platform "$PLATFORMS" --provenance=false
                 --cache-from "type=registry,ref=$IMAGE:buildcache")
           if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/master ]; then
-            args+=(--push -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest"
+            # Docker (not OCI) media types so older Docker versions on the Pi can pull it.
+            args+=(--output "type=registry,oci-mediatypes=false"
+                   -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest"
                    --cache-to "type=registry,ref=$IMAGE:buildcache,mode=max")
           fi
           docker buildx build "${args[@]}" .

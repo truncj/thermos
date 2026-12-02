@@ -4,8 +4,9 @@
   HTTP requests never block the HomeKit event loop.
 - Keeps each zone's last *good* reading; bad readings never reach the control logic.
 - Owns the sensor-bus power pin. Any zone's failed read triggers an immediate power
-  cycle, but cycles are coordinated (one per pass) and back off while a sensor stays
-  broken, so a dead sensor can't keep knocking out the others.
+  cycle, but cycles are coordinated (one per pass), wait for sensors to settle after
+  power-up, and back off while a sensor stays broken, so a dead sensor can't keep
+  knocking out the others.
 """
 import logging
 import threading
@@ -23,7 +24,13 @@ VALID_MAX_C = 37.0
 
 # A DS18B20 reports exactly 85C on its first conversion after power-up.
 POWER_ON_RESET_C = 85.0
-SETTLE_AFTER_POWER_ON_S = 15.0
+
+# After the sensors are powered (at startup, or after a power cycle), the kernel's
+# 1-Wire driver needs time to rediscover them (it searches every ~10s). During this
+# window failures are recorded but never trigger another power cycle, and 85C is
+# ignored. GPIO22 starts low at boot, so this also covers sensors coming up for the
+# first time.
+SETTLE_AFTER_POWER_ON_S = 30.0
 
 # Minimum wait between power cycles while failures continue; resets after a clean pass.
 BACKOFF_S = (3, 30, 120, 600)
@@ -152,6 +159,8 @@ class SensorBus:
         now = self._clock()
         if now < self._next_cycle_at:
             return
+        if now - self._powered_at < SETTLE_AFTER_POWER_ON_S:
+            return  # still coming up; give the 1-Wire driver time to find them
         wait = self._backoff_s[min(self._fail_streak, len(self._backoff_s) - 1)]
         self._fail_streak += 1
         self._next_cycle_at = now + wait

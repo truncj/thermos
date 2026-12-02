@@ -62,6 +62,7 @@ class Thermostat(Accessory):
 
         self.prev_status = ''
         self.started_at = time.monotonic()
+        self.last_tick = None  # monotonic time of the last run(); checked by the watchdog
 
     def _save(self, **changes):
         state = json.loads(self.r.get(self.display_name) or '{}')
@@ -86,6 +87,7 @@ class Thermostat(Accessory):
     @Accessory.run_at_interval(3)
     async def run(self):
         """Non-blocking: sensor I/O happens on the SensorBus thread."""
+        self.last_tick = time.monotonic()
         reading = self.bus.last_good(self.display_name)
         # Time since the last good reading, or since startup if there hasn't been one.
         age = time.monotonic() - (reading.at if reading else self.started_at)
