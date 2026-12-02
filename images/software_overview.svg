@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8A8A86"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#3E87D9"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#E0464A"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="600" fill="#ffffff"/>
+
+  <!-- Raspberry Pi running Docker -->
+  <rect x="240" y="40" width="520" height="530" rx="12" fill="#F7F7F4" stroke="#9A9A96" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="258" y="66" font-size="16" fill="#555555">Raspberry Pi (Docker containers)</text>
+
+  <!-- thermos -->
+  <rect x="300" y="90" width="400" height="160" rx="10" fill="#E9F2DC" stroke="#5B8C2A" stroke-width="2"/>
+  <text x="500" y="122" font-size="21" font-weight="600" fill="#3F7A1C" text-anchor="middle">thermos</text>
+  <g font-size="15" fill="#333333" text-anchor="middle">
+    <text x="500" y="152">HomeKit bridge: one thermostat per zone</text>
+    <text x="500" y="177">Control loop: heat on or off for each zone</text>
+    <text x="500" y="202">Reads sensors, resets them on errors</text>
+    <text x="500" y="227">Metrics on port 8080</text>
+  </g>
+
+  <!-- redis -->
+  <rect x="300" y="330" width="170" height="80" rx="10" fill="#EFEEEA" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="385" y="362" font-size="18" font-weight="600" fill="#111111" text-anchor="middle">redis</text>
+  <text x="385" y="388" font-size="14" fill="#555555" text-anchor="middle">saved targets and modes</text>
+
+  <!-- prometheus -->
+  <rect x="515" y="330" width="200" height="80" rx="10" fill="#EFEEEA" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="615" y="362" font-size="18" font-weight="600" fill="#111111" text-anchor="middle">prometheus</text>
+  <text x="615" y="388" font-size="14" fill="#555555" text-anchor="middle">port 9090, keeps 30 days</text>
+
+  <!-- grafana -->
+  <rect x="515" y="460" width="200" height="80" rx="10" fill="#EFEEEA" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="615" y="492" font-size="18" font-weight="600" fill="#111111" text-anchor="middle">grafana</text>
+  <text x="615" y="518" font-size="14" fill="#555555" text-anchor="middle">port 3000, dashboards</text>
+
+  <!-- Inside links -->
+  <g stroke="#8A8A86" stroke-width="2" fill="none">
+    <line x1="385" y1="254" x2="385" y2="326" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <line x1="615" y1="254" x2="615" y2="326" marker-start="url(#arrow)"/>
+    <line x1="615" y1="414" x2="615" y2="456" marker-start="url(#arrow)"/>
+  </g>
+  <g font-size="14" fill="#555555">
+    <text x="395" y="295">targets</text>
+    <text x="395" y="313">and modes</text>
+    <text x="625" y="295">metrics, read</text>
+    <text x="625" y="313">every 15 s</text>
+    <text x="625" y="441">queries</text>
+  </g>
+
+  <!-- Left: people -->
+  <rect x="30" y="110" width="170" height="80" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="115" y="143" font-size="18" font-weight="600" fill="#111111" text-anchor="middle">Home app</text>
+  <text x="115" y="168" font-size="14" fill="#555555" text-anchor="middle">iPhone, iPad, home hub</text>
+  <line x1="204" y1="150" x2="296" y2="150" stroke="#8A8A86" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="250" y="140" font-size="14" fill="#555555" text-anchor="middle">HomeKit</text>
+
+  <rect x="30" y="460" width="170" height="80" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="115" y="493" font-size="18" font-weight="600" fill="#111111" text-anchor="middle">Web browser</text>
+  <text x="115" y="518" font-size="14" fill="#555555" text-anchor="middle">graphs and history</text>
+  <line x1="204" y1="500" x2="511" y2="500" stroke="#8A8A86" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Right: hardware and network sensor -->
+  <rect x="800" y="60" width="170" height="60" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="885" y="86" font-size="16" font-weight="600" fill="#111111" text-anchor="middle">DS18B20 sensors</text>
+  <text x="885" y="107" font-size="13" fill="#555555" text-anchor="middle">1-Wire, one per zone</text>
+  <line x1="796" y1="105" x2="704" y2="105" stroke="#3E87D9" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <rect x="800" y="135" width="170" height="60" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="885" y="161" font-size="16" font-weight="600" fill="#111111" text-anchor="middle">Network sensor</text>
+  <text x="885" y="182" font-size="13" fill="#555555" text-anchor="middle">optional, HTTP JSON</text>
+  <line x1="796" y1="170" x2="704" y2="170" stroke="#3E87D9" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-blue)"/>
+
+  <rect x="800" y="210" width="170" height="60" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="885" y="236" font-size="16" font-weight="600" fill="#111111" text-anchor="middle">Relay board</text>
+  <text x="885" y="257" font-size="13" fill="#555555" text-anchor="middle">GPIO, one pin per zone</text>
+  <line x1="704" y1="238" x2="796" y2="238" stroke="#E0464A" stroke-width="2" marker-end="url(#arrow-red)"/>
+
+  <rect x="800" y="310" width="170" height="60" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="885" y="345" font-size="16" font-weight="600" fill="#111111" text-anchor="middle">Zone valves</text>
+  <line x1="885" y1="274" x2="885" y2="306" stroke="#E0464A" stroke-width="2" marker-end="url(#arrow-red)"/>
+</svg>

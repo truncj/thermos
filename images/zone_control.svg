@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="1000" height="470" fill="#ffffff"/>
+
+  <!-- Hysteresis band around the target -->
+  <rect x="90" y="115" width="670" height="120" fill="#EFEEEA"/>
+  <line x1="90" y1="175" x2="760" y2="175" stroke="#8A8A86" stroke-width="2" stroke-dasharray="8 6"/>
+  <line x1="90" y1="115" x2="760" y2="115" stroke="#9A9A96" stroke-width="1"/>
+  <line x1="90" y1="235" x2="760" y2="235" stroke="#9A9A96" stroke-width="1"/>
+
+  <!-- Axes -->
+  <g stroke="#555555" stroke-width="1.5">
+    <line x1="90" y1="40" x2="90" y2="300"/>
+    <line x1="90" y1="300" x2="760" y2="300"/>
+  </g>
+  <text x="80" y="35" font-size="14" fill="#555555" text-anchor="end">Room</text>
+  <text x="760" y="320" font-size="14" fill="#555555" text-anchor="end">time</text>
+
+  <!-- Band labels -->
+  <g font-size="14" fill="#444444" text-anchor="end">
+    <text x="82" y="120">22.5 °C</text>
+    <text x="82" y="180">22.0 °C</text>
+    <text x="82" y="240">21.5 °C</text>
+  </g>
+  <text x="225" y="168" font-size="14" fill="#555555">target (set in the Home app)</text>
+
+  <!-- Room temperature -->
+  <path d="M90 140 C180 150 250 200 300 235 C330 255 350 258 380 250 C440 220 480 150 520 115 C545 95 575 95 610 115 C660 150 700 200 740 235 L760 248" fill="none" stroke="#3E87D9" stroke-width="3"/>
+
+  <!-- Switch points -->
+  <g fill="#E0464A">
+    <circle cx="300" cy="235" r="6"/>
+    <circle cx="740" cy="235" r="6"/>
+  </g>
+  <circle cx="520" cy="115" r="6" fill="#555555"/>
+  <g font-size="14" font-weight="600">
+    <text x="300" y="268" fill="#E0464A" text-anchor="middle">heat on</text>
+    <text x="520" y="92" fill="#555555" text-anchor="middle">heat off</text>
+    <text x="740" y="268" fill="#E0464A" text-anchor="middle">heat on</text>
+  </g>
+
+  <!-- Relay strip -->
+  <text x="82" y="355" font-size="14" fill="#444444" text-anchor="end">Heat</text>
+  <rect x="90" y="337" width="670" height="26" fill="#F7F7F4" stroke="#9A9A96" stroke-width="1"/>
+  <rect x="300" y="337" width="220" height="26" fill="#E0464A" opacity="0.85"/>
+  <rect x="740" y="337" width="20" height="26" fill="#E0464A" opacity="0.85"/>
+  <text x="410" y="355" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="600">on</text>
+  <text x="195" y="355" font-size="14" fill="#555555" text-anchor="middle">off</text>
+  <text x="630" y="355" font-size="14" fill="#555555" text-anchor="middle">off</text>
+
+  <g font-size="14" fill="#555555">
+    <text x="90" y="400">Heat comes on 0.5 °C below the target and goes off 0.5 °C above it (about 1 °F either</text>
+    <text x="90" y="420">way), so the valve doesn't click on and off around the target. Radiators stay warm for</text>
+    <text x="90" y="440">a while, so the room drifts a little past each switch point.</text>
+  </g>
+
+  <!-- Special cases -->
+  <rect x="790" y="40" width="190" height="125" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="805" y="66" font-size="15" font-weight="600" fill="#111111">Just started</text>
+  <g font-size="13" fill="#555555">
+    <text x="805" y="90">Until the first reading</text>
+    <text x="805" y="108">arrives (a few seconds),</text>
+    <text x="805" y="126">the relay stays as it is:</text>
+    <text x="805" y="144">off at startup.</text>
+  </g>
+
+  <rect x="790" y="180" width="190" height="125" rx="10" fill="#ffffff" stroke="#E0464A" stroke-width="1.5"/>
+  <text x="805" y="206" font-size="15" font-weight="600" fill="#111111">No good reading</text>
+  <g font-size="13" fill="#555555">
+    <text x="805" y="230">After 10 minutes without</text>
+    <text x="805" y="248">one, the zone heats anyway</text>
+    <text x="805" y="266">to protect the pipes</text>
+    <text x="805" y="284">(<tspan font-family="Menlo, Consolas, monospace" font-size="12">FAILSAFE_HEAT</tspan>).</text>
+  </g>
+
+  <rect x="790" y="320" width="190" height="70" rx="10" fill="#ffffff" stroke="#9A9A96" stroke-width="1.5"/>
+  <text x="805" y="346" font-size="15" font-weight="600" fill="#111111">Mode set to Off</text>
+  <text x="805" y="370" font-size="13" fill="#555555">Heat stays off.</text>
+</svg>
