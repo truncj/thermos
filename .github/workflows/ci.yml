@@ -1,40 +1,87 @@
 name: ci
 
 on:
+  pull_request:
+    branches: [master]
   push:
-    branches: master
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/truncj/thermos
+  # The Pi runs 32-bit Raspberry Pi OS. Built here under QEMU emulation.
+  PLATFORMS: linux/arm/v7
 
 jobs:
-  docker-build-push:
-    runs-on: self-hosted
+  test:
+    runs-on: ubuntu-latest
     steps:
-      -
-        name: Checkout
-        uses: actions/checkout@v2
-      -
-        name: Login to GitHub Container Registry
-        uses: docker/login-action@v1
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
-          registry: ghcr.io
-          username: ${{ github.repository_owner }}
-          password: ${{ secrets.CR_PAT }}
-      -
-        name: Build
-        run: docker build -t ghcr.io/truncj/thermos .
-      -
-        name: Tag
-        run: |
-          docker tag ghcr.io/truncj/thermos ghcr.io/truncj/thermos:latest
-          docker tag ghcr.io/truncj/thermos ghcr.io/truncj/thermos:${{ github.sha }}
-      -
-        name: Push
-        run: |
-          docker push ghcr.io/truncj/thermos:${{ github.sha }}
-          docker push ghcr.io/truncj/thermos:latest
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
 
-      -
-        name: Deploy
+  # PRs: build only, to prove the image still builds for the Pi.
+  # master: build and push :<sha> and :latest, which deploy/thermos-deploy.sh pulls.
+  # Skipped when nothing that goes into the image changed (scripts, docs, tests...),
+  # so the Pi doesn't see a "new" image. Run the workflow by hand to force a build.
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # full history, to diff against the base commit
+
+      - name: Check whether the image contents changed
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          docker-compose pull
-          docker-compose up -d
-        working-directory: /home/pi/Projects/thermos
+          # Keep in sync with the COPY lines in the Dockerfile.
+          IMAGE_FILES='^(Dockerfile|requirements\.txt|[^/]+\.py)$'
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "manual run: building"; echo "image=true" >> "$GITHUB_OUTPUT"
+          elif ! changed=$(git diff --name-only "$BASE" HEAD 2>/dev/null); then
+            echo "can't diff against $BASE: building to be safe"; echo "image=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE "$IMAGE_FILES" <<< "$changed"; then
+            echo "image files changed:"; grep -E "$IMAGE_FILES" <<< "$changed"
+            echo "image=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no image files changed: skipping the build"
+          fi
+
+      - name: Set up QEMU and buildx
+        if: steps.changes.outputs.image == 'true'
+        run: |
+          docker run --privileged --rm tonistiigi/binfmt --install arm
+          docker buildx create --use --name thermos-builder
+
+      - name: Log in to GHCR
+        if: steps.changes.outputs.image == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && ' and push' || '' }}
+        if: steps.changes.outputs.image == 'true'
+        run: |
+          args=(--platform "$PLATFORMS" --provenance=false
+                --cache-from "type=registry,ref=$IMAGE:buildcache")
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] && [ "$GITHUB_REF" = refs/heads/master ]; then
+            # Docker (not OCI) media types so older Docker versions on the Pi can pull it.
+            args+=(--output "type=registry,oci-mediatypes=false"
+                   -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest"
+                   --cache-to "type=registry,ref=$IMAGE:buildcache,mode=max")
+          fi
+          docker buildx build "${args[@]}" .
