@@ -11,3 +11,10 @@ __pycache__/
 .DS_Store
 .pytest_cache/
 .thermos-failed-image
+
+# Runtime data on the Pi (mounted into containers by docker-compose.yml)
+redis-data/
+redis-data.bak/
+grafana-storage/
+prometheus/
+*.bak
