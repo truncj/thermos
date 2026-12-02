@@ -29,7 +29,9 @@ jobs:
       - run: python -m pytest -q
 
   # PRs: build only, to prove the image still builds for the Pi.
-  # master: build and push :<sha> and :latest. The Pi's deploy timer pulls :latest.
+  # master: build and push :<sha> and :latest, which deploy/thermos-deploy.sh pulls.
+  # Skipped when nothing that goes into the image changed (scripts, docs, tests...),
+  # so the Pi doesn't see a "new" image. Run the workflow by hand to force a build.
   image:
     needs: test
     runs-on: ubuntu-latest
@@ -38,19 +40,41 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # full history, to diff against the base commit
+
+      - name: Check whether the image contents changed
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Keep in sync with the COPY lines in the Dockerfile.
+          IMAGE_FILES='^(Dockerfile|requirements\.txt|[^/]+\.py)$'
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "manual run: building"; echo "image=true" >> "$GITHUB_OUTPUT"
+          elif ! changed=$(git diff --name-only "$BASE" HEAD 2>/dev/null); then
+            echo "can't diff against $BASE: building to be safe"; echo "image=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE "$IMAGE_FILES" <<< "$changed"; then
+            echo "image files changed:"; grep -E "$IMAGE_FILES" <<< "$changed"
+            echo "image=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no image files changed: skipping the build"
+          fi
 
       - name: Set up QEMU and buildx
+        if: steps.changes.outputs.image == 'true'
         run: |
           docker run --privileged --rm tonistiigi/binfmt --install arm
           docker buildx create --use --name thermos-builder
 
       - name: Log in to GHCR
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        if: steps.changes.outputs.image == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
       - name: Build${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && ' and push' || '' }}
+        if: steps.changes.outputs.image == 'true'
         run: |
           args=(--platform "$PLATFORMS" --provenance=false
                 --cache-from "type=registry,ref=$IMAGE:buildcache")

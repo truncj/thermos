@@ -1,3 +1,5 @@
+# If you add a COPY of new files, add them to IMAGE_FILES in .github/workflows/ci.yml
+# too, or changes to them won't trigger an image build.
 FROM python:3.13-slim AS build
 # Compilers for packages without ARM wheels: RPi.GPIO everywhere, cffi on 32-bit ARM.
 RUN apt-get update \
